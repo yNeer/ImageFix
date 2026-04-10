@@ -37,10 +37,10 @@ jobs:
         with:
           fetch-depth: 0 # needed for changelog
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: gradle
 
@@ -92,6 +92,6 @@ jobs:
           body_path: changelog.txt
           files: |
             app/build/outputs/bundle/release/app-release.aab
-            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
