@@ -48,19 +48,26 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Decode Keystore
+      - name: Setup Keystore and Environment
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           if [ ! -z "$KEYSTORE_BASE64" ]; then
             echo $KEYSTORE_BASE64 | base64 -d > keystore.jks
+          else
+            # Generate a temporary debug keystore so the release can be signed & installed if no secret is provided
+            keytool -genkey -v -keystore keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-key-alias -dname "CN=dev, OU=dev, O=dev, L=dev, S=dev, C=US" -storepass my-key-password -keypass my-key-password
+            echo "KEYSTORE_PASSWORD=my-key-password" >> $GITHUB_ENV
+            echo "KEY_ALIAS=my-key-alias" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=my-key-password" >> $GITHUB_ENV
           fi
 
       - name: Build AAB and Universal APK
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          # If secret missing, fallback to the generated env vars above
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || env.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || env.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || env.KEY_PASSWORD }}
         run: |
           # Build App Bundle
           ./gradlew :app:bundleRelease
